@@ -22,13 +22,13 @@ jobs:
           DOTNET_ROLL_FORWARD: Major
         run: |
           export OO_PS4_TOOLCHAIN="$TC"
-          cp -r "$TC/samples/hello_world" app
-          cd app
+          cp -r "$TC/samples/hello_world" hello_world
+          cd hello_world
           grep -rn "ello" --include=*.c --include=*.cpp . || true
-          sed -i 's/Hello[^"\\]*/ciao bello mio/' $(find . -name '*.c' -o -name '*.cpp')
+          sed -i "s/Hello world!/ciao bello mio!/" $(find . -name "*.cpp")
           make
           find . -name '*.pkg'
       - uses: actions/upload-artifact@v4
         with:
           name: primo-pkg
-          path: app/**/*.pkg
+          path: hello_world/**/*.pkg
