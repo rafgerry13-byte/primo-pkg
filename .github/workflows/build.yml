@@ -1,0 +1,34 @@
+name: Build PKG
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installa clang e lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Scarica il toolchain OpenOrbis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p $HOME/tc /tmp/dl
+          gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.tar.gz' --dir /tmp/dl || gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.zip' --dir /tmp/dl
+          cd /tmp/dl && (tar -xzf *.tar.gz -C $HOME/tc 2>/dev/null || unzip -q *.zip -d $HOME/tc)
+          TC=$(dirname "$(find $HOME/tc -type d -name samples | head -1)")
+          echo "TC=$TC" >> $GITHUB_ENV
+          chmod -R +x "$TC/bin" || true
+      - name: Compila hello_world con il tuo testo
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          export OO_PS4_TOOLCHAIN="$TC"
+          cp -r "$TC/samples/hello_world" app
+          cd app
+          grep -rn "ello" --include=*.c --include=*.cpp . || true
+          sed -i 's/Hello[^"\\]*/ciao bello mio/' $(find . -name '*.c' -o -name '*.cpp')
+          make
+          find . -name '*.pkg'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primo-pkg
+          path: app/**/*.pkg
