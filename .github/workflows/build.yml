@@ -27,8 +27,11 @@ jobs:
           grep -rn "ello" --include=*.c --include=*.cpp . || true
           sed -i "s/Hello world!/ciao bello mio!/" $(find . -name "*.cpp")
           make
-          find . -name '*.pkg'
+          mkdir -p ../../../../dist
+          find . -type f -name '*.pkg' -exec cp {} ../../../../dist/ \\;
+          test -n "$(find ../../../../dist -type f -name '*.pkg' -print -quit)" || { echo "ERRORE: nessun PKG generato"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: primo-pkg
-          path: samples/hello_world/**/*.pkg
+          path: dist/*.pkg
+          if-no-files-found: error
