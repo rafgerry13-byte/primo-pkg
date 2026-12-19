@@ -5,33 +5,28 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Installa clang e lld
-        run: sudo apt-get update && sudo apt-get install -y clang lld
-      - name: Scarica il toolchain OpenOrbis
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Toolchain OpenOrbis
         run: |
-          mkdir -p $HOME/tc /tmp/dl
-          gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.tar.gz' --dir /tmp/dl || gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.zip' --dir /tmp/dl
-          cd /tmp/dl && (tar -xzf *.tar.gz -C $HOME/tc 2>/dev/null || unzip -q *.zip -d $HOME/tc)
-          TC=$(dirname "$(find $HOME/tc -type d -name samples | head -1)")
-          echo "TC=$TC" >> $GITHUB_ENV
-          chmod -R +x "$TC/bin" || true
-      - name: Compila hello_world con il tuo testo
-        env:
-          DOTNET_ROLL_FORWARD: Major
+          mkdir -p "$HOME/tc" /tmp/dl
+          gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.tar.gz' --dir /tmp/dl
+          tar -xzf /tmp/dl/*.tar.gz -C "$HOME/tc"
+          TC=$(dirname "$(find "$HOME/tc" -type d -name samples | head -1)")
+          echo "TC=$TC" >> "$GITHUB_ENV"
+      - name: Build Hello World
         run: |
           export OO_PS4_TOOLCHAIN="$TC"
-          mkdir -p samples && cp -r "$TC/samples/_common" samples/_common && cp -r "$TC/samples/hello_world" samples/hello_world
+          mkdir -p samples
+          cp -r "$TC/samples/_common" samples/_common
+          cp -r "$TC/samples/hello_world" samples/hello_world
           cd samples/hello_world
-          grep -rn "ello" --include=*.c --include=*.cpp . || true
-          sed -i "s/Hello world!/ciao bello mio!/" $(find . -name "*.cpp")
           make
-          mkdir -p ../../../../dist
-          find . -type f -name '*.pkg' -exec cp {} ../../../../dist/ \\;
-          test -n "$(find ../../../../dist -type f -name '*.pkg' -print -quit)" || { echo "ERRORE: nessun PKG generato"; exit 1; }
+      - name: Collect PKG
+        run: |
+          mkdir -p dist
+          find . -type f -name '*.pkg' -exec cp {} dist/ \;
+          test -n "$(find dist -name '*.pkg' -print -quit)"
       - uses: actions/upload-artifact@v4
         with:
-          name: primo-pkg
+          name: HEN-Companion-PS4-PKG
           path: dist/*.pkg
           if-no-files-found: error
